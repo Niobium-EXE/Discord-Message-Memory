@@ -544,10 +544,6 @@ input:focus-visible + .switch { outline: 2px solid #aab3ff; outline-offset: 2px;
 .toggle-row > div > p[id$="UpdateStatus"] {
   margin-top: 5px;
 }
-#packedUpdateStatus.update-ok { color: #65c98b; }
-#packedUpdateStatus.update-warn { color: #f0c36a; }
-#packedUpdateStatus.update-error { color: #ff7377; }
-
 /* Let help bubbles escape cards/details instead of being clipped. */
 .settings-card,
 .notification-card,
@@ -614,11 +610,7 @@ input:focus-visible + .switch { outline: 2px solid #aab3ff; outline-offset: 2px;
 .editor-topbar .info-tip { width: 15px; height: 15px; font-size: 8px; }
 
 /* v1.5.3 — separate opt-in checks from explicit packed update application */
-.packed-apply-row { display: grid; justify-items: start; gap: 9px; padding: 13px 18px; border-top: 1px solid #282d36; }
-.packed-apply-row .setting-title-row > strong { font-size: 12px; }
-.packed-apply-button { min-width: 106px; }
 
-.packed-apply-row + .toggle-row { border-top: 1px solid #282d36; }
 
 /* v1.5.4: export-all action */
 .saved-heading-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:10px; }

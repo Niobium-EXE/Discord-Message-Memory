@@ -1,16 +1,11 @@
 const DEFAULTS = {
   rememberingEnabled: true,
   showingEnabled: true,
-  checkForUpdatesEnabled: false,
-  packedUpdateStatus: null,
   historyAutoScrollSpeed: 90
 };
 
 const remember = document.getElementById("rememberingEnabled");
 const showing = document.getElementById("showingEnabled");
-const checkForUpdatesToggle = document.getElementById("checkForUpdatesEnabled");
-const applyPackedUpdateButton = document.getElementById("applyPackedUpdate");
-const packedUpdateStatus = document.getElementById("packedUpdateStatus");
 const statusDot = document.getElementById("statusDot");
 const statusText = document.getElementById("statusText");
 const autoScrollButton = document.getElementById("autoScrollHistory");
@@ -25,33 +20,6 @@ function displayHistoryAutoScrollSpeed(raw) {
 }
 
 
-
-function renderPackedUpdateStatus(enabled, status) {
-  checkForUpdatesToggle.checked = Boolean(enabled);
-  packedUpdateStatus.classList.remove("update-ok", "update-warn", "update-error");
-  const installedVersion = chrome.runtime.getManifest().version;
-  const ready = Boolean(status?.updateAvailable && status?.installedVersion === installedVersion);
-  applyPackedUpdateButton.disabled = !ready || status?.state === "applying";
-  applyPackedUpdateButton.textContent = status?.state === "applying" ? "Applying…" : status?.applyMode === "manual" ? "Get update" : "Apply update";
-
-  if (status?.state === "applying") {
-    packedUpdateStatus.classList.add("update-warn");
-    packedUpdateStatus.textContent = "Applying packed update…";
-  } else if (ready) {
-    packedUpdateStatus.classList.add("update-warn");
-    packedUpdateStatus.textContent = status.applyMode === "manual"
-      ? `v${status.remoteVersion || "new"} on GitHub · manual download`
-      : `v${status.remoteVersion || "new"} ready · click Apply update`;
-  } else if (status?.ok === false) {
-    packedUpdateStatus.classList.add("update-error");
-    packedUpdateStatus.textContent = status.message || "Update check failed.";
-  } else if (status?.state === "throttled") {
-    packedUpdateStatus.textContent = "Browser check throttled · try later.";
-  } else {
-    packedUpdateStatus.classList.add("update-ok");
-    packedUpdateStatus.textContent = enabled ? `v${installedVersion} · checking enabled` : `v${installedVersion} · checks off`;
-  }
-}
 
 async function sendToActiveDiscordTab(message) {
   const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -90,7 +58,6 @@ async function init() {
   const data = await chrome.storage.local.get({ ...DEFAULTS, hookStatus: null });
   remember.checked = Boolean(data.rememberingEnabled);
   showing.checked = Boolean(data.showingEnabled);
-  renderPackedUpdateStatus(Boolean(data.checkForUpdatesEnabled), data.packedUpdateStatus);
   displayHistoryAutoScrollSpeed(data.historyAutoScrollSpeed);
 
   const status = data.hookStatus;
@@ -114,34 +81,6 @@ async function init() {
 
   await refreshAutoScrollState();
 }
-
-checkForUpdatesToggle.addEventListener("change", async () => {
-  const enabled = checkForUpdatesToggle.checked;
-  await chrome.storage.local.set({ checkForUpdatesEnabled: enabled });
-  const data = await chrome.storage.local.get(DEFAULTS);
-  renderPackedUpdateStatus(enabled, data.packedUpdateStatus);
-});
-
-applyPackedUpdateButton.addEventListener("click", async () => {
-  applyPackedUpdateButton.disabled = true;
-  applyPackedUpdateButton.textContent = "Applying…";
-  try {
-    const result = await chrome.runtime.sendMessage({ type: "DMH_APPLY_PACKED_UPDATE" });
-    if (result?.ok && result?.applyMode === "manual") {
-      const data = await chrome.storage.local.get(DEFAULTS);
-      renderPackedUpdateStatus(Boolean(data.checkForUpdatesEnabled), result);
-      packedUpdateStatus.textContent = "Opened GitHub Release. Install from there manually.";
-    } else if (!result?.ok) {
-      packedUpdateStatus.classList.add("update-error");
-      packedUpdateStatus.textContent = result?.message || result?.error || "No update is ready yet.";
-      const data = await chrome.storage.local.get(DEFAULTS);
-      renderPackedUpdateStatus(Boolean(data.checkForUpdatesEnabled), data.packedUpdateStatus);
-    }
-  } catch (error) {
-    packedUpdateStatus.classList.add("update-error");
-    packedUpdateStatus.textContent = String(error?.message || error);
-  }
-});
 
 remember.addEventListener("change", () => {
   chrome.storage.local.set({ rememberingEnabled: remember.checked });
@@ -181,11 +120,7 @@ document.getElementById("openSettings").addEventListener("click", () => {
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== "local") return;
   if (changes.historyAutoScrollSpeed) displayHistoryAutoScrollSpeed(changes.historyAutoScrollSpeed.newValue);
-  if (changes.checkForUpdatesEnabled || changes.packedUpdateStatus) {
-    chrome.storage.local.get(DEFAULTS).then(data => {
-      renderPackedUpdateStatus(Boolean(data.checkForUpdatesEnabled), data.packedUpdateStatus);
-    }).catch(() => {});
-  }
+
 });
 
 init();

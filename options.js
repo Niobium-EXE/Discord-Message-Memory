@@ -7,17 +7,12 @@ const DEFAULTS = {
   sidebarCollapsed: false,
   notificationSoundEnabled: false,
   notificationSound: null,
-  notificationSoundVolume: 1,
-  checkForUpdatesEnabled: false,
-  packedUpdateStatus: null
+  notificationSoundVolume: 1
 };
 
 const EXPORT_DB_NAME = "discord-message-memory";
 const rememberToggle = document.getElementById("rememberingEnabled");
 const showingToggle = document.getElementById("showingEnabled");
-const checkForUpdatesToggle = document.getElementById("checkForUpdatesEnabled");
-const applyPackedUpdateButton = document.getElementById("applyPackedUpdate");
-const packedUpdateStatus = document.getElementById("packedUpdateStatus");
 const quickCss = document.getElementById("quickCss");
 const cssStatus = document.getElementById("cssStatus");
 const chatList = document.getElementById("chatList");
@@ -98,35 +93,6 @@ function formatNumber(value) {
   return new Intl.NumberFormat().format(Number(value || 0));
 }
 
-function renderPackedUpdateStatus(enabled, status) {
-  if (!checkForUpdatesToggle || !packedUpdateStatus) return;
-  checkForUpdatesToggle.checked = Boolean(enabled);
-  packedUpdateStatus.classList.remove("update-ok", "update-warn", "update-error");
-  const installedVersion = chrome.runtime.getManifest().version;
-  const ready = Boolean(status?.updateAvailable && status?.installedVersion === installedVersion);
-  applyPackedUpdateButton.disabled = !ready || status?.state === "applying";
-  applyPackedUpdateButton.textContent = status?.state === "applying" ? "Applying…" : status?.applyMode === "manual" ? "Get update" : "Apply update";
-  if (status?.state === "applying") {
-    packedUpdateStatus.classList.add("update-warn");
-    packedUpdateStatus.textContent = "Applying packed update…";
-  } else if (ready) {
-    packedUpdateStatus.classList.add("update-warn");
-    packedUpdateStatus.textContent = status.applyMode === "manual"
-      ? `GitHub v${status.remoteVersion || "new"} is available, but your browser has not staged it. Click Get update to open the manual release download.`
-      : `Packed update${status.remoteVersion ? ` v${status.remoteVersion}` : ""} ready. Click Apply update when you're ready. Browser-managed updates may still occur on restart.`;
-  } else if (status?.ok === false) {
-    packedUpdateStatus.classList.add("update-error");
-    packedUpdateStatus.textContent = status.message || status.error || "Packed update check failed.";
-  } else if (status?.state === "throttled") {
-    packedUpdateStatus.textContent = "The browser recently checked for updates. Try again later.";
-  } else {
-    packedUpdateStatus.classList.add("update-ok");
-    packedUpdateStatus.textContent = enabled
-      ? `Installed v${installedVersion} · update checks enabled. Apply updates using the button below.`
-      : `Installed v${installedVersion} · extension-initiated checks off. Browser-managed updates may still occur.`;
-  }
-}
-
 function updateHookStatus(status) {
   hookPill.classList.remove("connected", "error");
   const fresh = status?.updatedAt && Date.now() - status.updatedAt < 90_000;
@@ -153,7 +119,6 @@ async function loadSettings() {
   const data = await chrome.storage.local.get(DEFAULTS);
   rememberToggle.checked = Boolean(data.rememberingEnabled);
   showingToggle.checked = Boolean(data.showingEnabled);
-  renderPackedUpdateStatus(Boolean(data.checkForUpdatesEnabled), data.packedUpdateStatus);
   quickCss.value = data.quickCss || "";
   applySidebarState(Boolean(data.sidebarCollapsed));
   updateHookStatus(data.hookStatus);
@@ -1546,7 +1511,7 @@ function renderExportHtml(chat, messages, threads, options, mediaMap, avatarMap)
   const portable = {
     format: "discord-message-memory-export",
     formatVersion: 1,
-    extensionVersion: "1.5.6",
+    extensionVersion: "1.5.7",
     exportedAt: exportedAtIso,
     chat: { ...chat },
     messages: messages.map(message => portableExportRecord(message, options)),
@@ -1888,33 +1853,6 @@ sidebarToggle.addEventListener("click", async () => {
   await chrome.storage.local.set({ sidebarCollapsed: collapsed });
 });
 
-checkForUpdatesToggle.addEventListener("change", async () => {
-  const enabled = checkForUpdatesToggle.checked;
-  await chrome.storage.local.set({ checkForUpdatesEnabled: enabled });
-  const data = await chrome.storage.local.get(DEFAULTS);
-  renderPackedUpdateStatus(enabled, data.packedUpdateStatus);
-});
-
-applyPackedUpdateButton.addEventListener("click", async () => {
-  applyPackedUpdateButton.disabled = true;
-  applyPackedUpdateButton.textContent = "Applying…";
-  try {
-    const result = await sendBackground({ type: "DMH_APPLY_PACKED_UPDATE" });
-    if (result?.ok && result?.applyMode === "manual") {
-      renderPackedUpdateStatus(checkForUpdatesToggle.checked, result);
-      packedUpdateStatus.textContent = "Opened GitHub Release. Install the download manually; this button did not install it.";
-    } else if (!result?.ok) {
-      const data = await chrome.storage.local.get(DEFAULTS);
-      renderPackedUpdateStatus(Boolean(data.checkForUpdatesEnabled), data.packedUpdateStatus);
-      packedUpdateStatus.classList.add("update-error");
-      packedUpdateStatus.textContent = result?.message || result?.error || "No update is ready yet.";
-    }
-  } catch (error) {
-    packedUpdateStatus.classList.add("update-error");
-    packedUpdateStatus.textContent = String(error?.message || error);
-  }
-});
-
 rememberToggle.addEventListener("change", () => {
   chrome.storage.local.set({ rememberingEnabled: rememberToggle.checked });
 });
@@ -2048,11 +1986,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (changes.hookStatus) updateHookStatus(changes.hookStatus.newValue);
   if (changes.rememberingEnabled) rememberToggle.checked = Boolean(changes.rememberingEnabled.newValue);
   if (changes.showingEnabled) showingToggle.checked = Boolean(changes.showingEnabled.newValue);
-  if (changes.checkForUpdatesEnabled || changes.packedUpdateStatus) {
-    chrome.storage.local.get(DEFAULTS).then(data => {
-      renderPackedUpdateStatus(Boolean(data.checkForUpdatesEnabled), data.packedUpdateStatus);
-    }).catch(() => {});
-  }
+
   if (changes.sidebarCollapsed) applySidebarState(Boolean(changes.sidebarCollapsed.newValue));
   if (changes.notificationSoundEnabled) notificationSoundEnabled.checked = Boolean(changes.notificationSoundEnabled.newValue);
   if (changes.notificationSoundVolume) {

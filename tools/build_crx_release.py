@@ -52,33 +52,6 @@ def copy_extension_files(repo_root, target):
     return copied
 
 
-def clarify_browser_managed_updates(extension):
-    """Do not present the old source-ZIP downloader toggle as a CRX update switch.
-
-    A browser-managed update_url in the packed manifest cannot be switched off
-    by extension settings; the v1.5 toggle controls *extra ZIP downloads* only.
-    """
-    for filename in ('popup.html', 'options.html'):
-        path = extension / filename
-        if not path.exists():
-            continue
-        html = path.read_text('utf-8')
-        html = html.replace('Auto-update from GitHub', 'Extra GitHub ZIP downloads')
-        html = html.replace('Off by default. Checks the project repo for newer versions.',
-                            'Extra source ZIP downloads are off. Browser-managed packed updates work independently.')
-        path.write_text(html, encoding='utf-8')
-    for filename in ('popup.js', 'options.js'):
-        path = extension / filename
-        if not path.exists():
-            continue
-        source = path.read_text('utf-8')
-        source = source.replace('Off by default. Checks the project repo for newer versions.',
-                                'Extra ZIP downloads off. Browser-managed packed updates run separately.')
-        source = source.replace('Off by default. When enabled, Message Memory checks Niobium-EXE/Discord-Message-Memory every hour and automatically downloads a newer source ZIP. Chromium does not allow an unpacked extension to silently overwrite its own installed code, so applying the downloaded ZIP and reloading the extension is still required.',
-                                'Extra source ZIP downloads are off. Packed CRX updates are managed by the browser and do not use this toggle.')
-        path.write_text(source, encoding='utf-8')
-
-
 def zip_extension(directory, output):
     with zipfile.ZipFile(output, 'w', compression=zipfile.ZIP_DEFLATED) as archive:
         for source in sorted(directory.rglob('*')):
@@ -130,7 +103,6 @@ def run(args):
         extension = temp / 'extension'
         extension.mkdir()
         copied = copy_extension_files(repo, extension)
-        clarify_browser_managed_updates(extension)
         manifest_file = extension / 'manifest.json'
         manifest = json.loads(manifest_file.read_text('utf-8'))
         manifest['update_url'] = args.pages_url
