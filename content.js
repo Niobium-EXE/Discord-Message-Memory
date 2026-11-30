@@ -10,6 +10,7 @@
   const SETTINGS_DEFAULTS = {
     rememberingEnabled: true,
     showingEnabled: true,
+    showHistoricalMediaFiles: true,
     quickCss: "",
     notificationSoundEnabled: false,
     historyAutoScrollSpeed: 90
@@ -45,6 +46,11 @@
   function currentAutoScrollSpeed() {
     const speed = Number(settings.historyAutoScrollSpeed);
     return Number.isFinite(speed) ? Math.max(20, Math.min(300, speed)) : 90;
+  }
+
+  function applyHistoricalMediaVisibility() {
+    // Display-only. Never remove files from the media cache or the saved history.
+    document.documentElement.classList.toggle("dmh-hide-historical-media", settings.showHistoricalMediaFiles === false);
   }
 
   const mediaObjectUrls = new Map();
@@ -1404,6 +1410,7 @@
       }
     }
 
+    if (changes.showHistoricalMediaFiles) applyHistoricalMediaVisibility();
     if (changes.quickCss) applyQuickCss();
     if (changes.notificationSoundEnabled) {
       postToPage("SET_NOTIFICATION_SOUND_SETTINGS", { enabled: Boolean(settings.notificationSoundEnabled) });
@@ -1427,6 +1434,7 @@
 
   async function init() {
     settings = { ...SETTINGS_DEFAULTS, ...(await safeStorageGet(SETTINGS_DEFAULTS)) };
+    applyHistoricalMediaVisibility();
     applyQuickCss();
     currentChannelId = parseCurrentChannelId();
     // Wake the service worker and force the v2 storage migration before the
