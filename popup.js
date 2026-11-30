@@ -1,11 +1,13 @@
 const DEFAULTS = {
   rememberingEnabled: true,
   showingEnabled: true,
+  showHistoricalMediaFiles: true,
   historyAutoScrollSpeed: 90
 };
 
 const remember = document.getElementById("rememberingEnabled");
 const showing = document.getElementById("showingEnabled");
+const historicalMedia = document.getElementById("showHistoricalMediaFiles");
 const statusDot = document.getElementById("statusDot");
 const statusText = document.getElementById("statusText");
 const autoScrollButton = document.getElementById("autoScrollHistory");
@@ -58,6 +60,7 @@ async function init() {
   const data = await chrome.storage.local.get({ ...DEFAULTS, hookStatus: null });
   remember.checked = Boolean(data.rememberingEnabled);
   showing.checked = Boolean(data.showingEnabled);
+  historicalMedia.checked = Boolean(data.showHistoricalMediaFiles);
   displayHistoryAutoScrollSpeed(data.historyAutoScrollSpeed);
 
   const status = data.hookStatus;
@@ -90,6 +93,10 @@ showing.addEventListener("change", () => {
   chrome.storage.local.set({ showingEnabled: showing.checked });
 });
 
+historicalMedia.addEventListener("change", () => {
+  chrome.storage.local.set({ showHistoricalMediaFiles: historicalMedia.checked });
+});
+
 historyAutoScrollSpeed.addEventListener("input", () => {
   displayHistoryAutoScrollSpeed(historyAutoScrollSpeed.value);
   chrome.storage.local.set({ historyAutoScrollSpeed: Number(historyAutoScrollSpeed.value) });
@@ -120,6 +127,7 @@ document.getElementById("openSettings").addEventListener("click", () => {
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== "local") return;
   if (changes.historyAutoScrollSpeed) displayHistoryAutoScrollSpeed(changes.historyAutoScrollSpeed.newValue);
+  if (changes.showHistoricalMediaFiles) historicalMedia.checked = changes.showHistoricalMediaFiles.newValue !== false;
 
 });
 
