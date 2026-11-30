@@ -386,3 +386,27 @@ li.messagelogger-deleted .dmh-edited-badge-floating {
 .dmh-embed a {
   color: var(--text-link, #00a8fc) !important;
 }
+
+/* Optional hiding for Message Memory's restored deleted/edited media.
+   This never targets ordinary live Discord images or current edited attachments. */
+html.dmh-hide-historical-media li[data-dmh-restored="true"] .dmh-attachments,
+html.dmh-hide-historical-media li[data-dmh-restored="true"] .dmh-embed,
+html.dmh-hide-historical-media li[data-dmh-restored="true"] [class*="attachment"],
+html.dmh-hide-historical-media li[data-dmh-restored="true"] [class*="Attachment"],
+html.dmh-hide-historical-media li[data-dmh-restored="true"] [class*="mosaic"],
+html.dmh-hide-historical-media li[data-dmh-restored="true"] [class*="Mosaic"],
+html.dmh-hide-historical-media li[data-dmh-restored="true"] [class*="embed"],
+html.dmh-hide-historical-media li[data-dmh-restored="true"] [class*="Embed"],
+html.dmh-hide-historical-media li[data-dmh-restored="true"] [class*="imageWrapper"],
+html.dmh-hide-historical-media li[data-dmh-restored="true"] [class*="ImageWrapper"],
+html.dmh-hide-historical-media li[data-dmh-restored="true"] a[href*="/attachments/"],
+html.dmh-hide-historical-media li[data-dmh-restored="true"] img[src*="/attachments/"],
+html.dmh-hide-historical-media li[data-dmh-restored="true"] video,
+html.dmh-hide-historical-media li[data-dmh-restored="true"] audio,
+html.dmh-hide-historical-media li[data-dmh-restored="true"] iframe,
+html.dmh-hide-historical-media li.messagelogger-deleted [data-dmh-decorated-attachment="true"],
+html.dmh-hide-historical-media .dmh-edit-history-wrap .dmh-attachments,
+html.dmh-hide-historical-media .dmh-edit-history-wrap .dmh-attachment,
+html.dmh-hide-historical-media .dmh-edit-history-wrap .dmh-embed {
+  display: none !important;
+}
